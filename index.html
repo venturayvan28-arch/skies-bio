@@ -182,8 +182,7 @@ footer .time{font:italic 20px "Instrument Serif",serif;color:#cfe0fa}
 /* ======= EDIT THESE ======= */
 const CONFIG = {
   discordId: "1508347464938291210",   // your Discord user ID
-  lastfmUser: "",  // your Last.fm username (Spotify scrobbles into it)
-  lastfmKey: "",   // your Last.fm API key
+  lastfmUser: "skiesgg",  // your Last.fm username (Spotify scrobbles into it)
   name: "skies",
   timeZone: "Asia/Manila",
   badges: ["content creator", "roblox animator", "philippines"],
@@ -332,7 +331,7 @@ function renderRecent(list) {
   ol.innerHTML = list.length ? list.map((t, i) => `<li><a href="${esc(spSearch(t.song, t.artist))}" target="_blank" rel="noopener">
     <span class="n">${i + 1}</span><img class="art" src="${esc(t.art || fakeArt(t.album || t.song, ""))}" alt="" loading="lazy">
     <span class="grow"><span class="t1" style="display:block">${esc(t.song)}</span><span class="t2" style="display:block">${esc(t.artist)}</span></span>
-    <span class="ago">${t.time ? ago(t.time) : ""}</span></a></li>`).join("") : `<li class="empty">nothing played yet…</li>`;
+    <span class="ago">${esc(t.time && t.time <= Date.now() + 6e4 ? ago(t.time) : (t.agoText || ""))}</span></a></li>`).join("") : `<li class="empty">nothing played yet…</li>`;
   safeImg(ol, "track", "");
 }
 
@@ -346,12 +345,8 @@ async function loadDiscord() {
 }
 async function loadLastfm() {
   try {
-    const u = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(CONFIG.lastfmUser)}&api_key=${encodeURIComponent(CONFIG.lastfmKey)}&format=json&limit=20`;
-    const j = await (await fetch(u)).json();
-    const all = ((j.recenttracks && j.recenttracks.track) || []).map(t => {
-      const img = ((t.image || []).find(i => i.size === "large") || {})["#text"] || "";
-      return { song: t.name, artist: (t.artist || {})["#text"], album: (t.album || {})["#text"], art: img && !img.includes("2a96cbd8b46e442fc41c2b86b821562f") ? img : "", time: t.date ? t.date.uts * 1000 : 0, now: !!(t["@attr"] && t["@attr"].nowplaying === "true") };
-    });
+    const j = await (await fetch("/api/recent?user=" + encodeURIComponent(CONFIG.lastfmUser), { cache: "no-store" })).json();
+    const all = j.tracks || [];
     lfmNow = all.find(t => t.now) || null;
     renderRecent(all.filter(t => !t.now).slice(0, 20));
     if (!spot) drawSpotify();
@@ -380,7 +375,7 @@ function demo() {
 if (DEMO) demo();
 else {
   loadDiscord(); setInterval(loadDiscord, 5000);
-  if (CONFIG.lastfmUser && CONFIG.lastfmKey) { loadLastfm(); setInterval(loadLastfm, 30000); }
+  if (CONFIG.lastfmUser) { loadLastfm(); setInterval(loadLastfm, 30000); }
   else $("#recentCard").hidden = true;
 }
 
