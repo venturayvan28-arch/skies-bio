@@ -4,7 +4,8 @@ let cache = { token: "", exp: 0 };
 
 async function accessToken() {
   if (cache.token && Date.now() < cache.exp) return cache.token;
-  const id = process.env.SPOTIFY_CLIENT_ID, secret = process.env.SPOTIFY_CLIENT_SECRET, refresh = process.env.SPOTIFY_REFRESH_TOKEN;
+  const clean = v => String(v || "").trim().replace(/^["']|["']$/g, "");
+  const id = clean(process.env.SPOTIFY_CLIENT_ID), secret = clean(process.env.SPOTIFY_CLIENT_SECRET), refresh = clean(process.env.SPOTIFY_REFRESH_TOKEN);
   if (!id || !secret || !refresh) throw new Error("spotify not connected yet");
   const r = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",

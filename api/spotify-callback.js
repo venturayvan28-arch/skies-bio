@@ -9,7 +9,8 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const code = req.query && req.query.code;
   if (!code) { res.status(400).send(page(`<h1>No code from Spotify</h1><p>${esc(req.query && req.query.error)}</p>`)); return; }
-  const id = process.env.SPOTIFY_CLIENT_ID, secret = process.env.SPOTIFY_CLIENT_SECRET;
+  const clean = v => String(v || "").trim().replace(/^["']|["']$/g, "");
+  const id = clean(process.env.SPOTIFY_CLIENT_ID), secret = clean(process.env.SPOTIFY_CLIENT_SECRET);
   if (!id || !secret) { res.status(500).send(page("<h1>Missing SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET in Vercel</h1>")); return; }
   try {
     const r = await fetch("https://accounts.spotify.com/api/token", {
