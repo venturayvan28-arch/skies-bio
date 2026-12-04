@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>skies</title>
+<meta name="description" content="skies — live status, now playing and recent music">
+<meta name="theme-color" content="#060a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dreamy, quiet, a little mysterious — an aesthetic bio link
+   IDEA: looking up at a night sky ("skies"); the profile floats in it like frosted glass
+   PICTURE: aurora haze, drifting clouds, twinkling stars, shooting stars, a soft moon
+   COLOUR and TYPE: midnight blue, pale sky blue, faint lavender, Spotify green; Instrument Serif italic + Inter
+   LAYOUT: one centred glass card (profile, Discord, Spotify), then recently played, then local time */
+:root{color-scheme:dark;--bg:#060a1c;--sky:#9fdcff;--lav:#c3bdff;--ink:#eef6ff;--mute:#93a6c6;--glass:rgba(16,24,54,.42);--line:rgba(170,210,255,.14);--green:#1ed760}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;background:linear-gradient(180deg,#0b1434 0%,#070c22 55%,#04060f 100%) fixed;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.sky>*{position:fixed;pointer-events:none;z-index:0}
+#stars{inset:0;width:100%;height:100%}
+.aurora{inset:0;filter:blur(70px);opacity:.55}
+.aurora i{position:absolute;border-radius:50%;animation:float 26s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:60vw;height:40vh;left:-10vw;top:-12vh;background:#2b5cff}
+.aurora i:nth-child(2){width:50vw;height:36vh;right:-12vw;top:5vh;background:#3d6bff;animation-duration:32s;opacity:.6}
+.aurora i:nth-child(3){width:70vw;height:30vh;left:15vw;bottom:-14vh;background:#1a8fd6;animation-duration:38s;opacity:.5}
+@keyframes float{to{transform:translate(6vw,4vh) scale(1.15)}}
+.clouds{inset:0;overflow:hidden;opacity:.5}
+.clouds i{position:absolute;height:120px;border-radius:50%;background:radial-gradient(closest-side,rgba(190,215,255,.16),transparent);filter:blur(8px);animation:drift linear infinite}
+.clouds i:nth-child(1){width:520px;top:18%;animation-duration:140s;animation-delay:-40s}
+.clouds i:nth-child(2){width:380px;top:52%;animation-duration:170s;animation-delay:-110s;height:90px}
+.clouds i:nth-child(3){width:620px;top:78%;animation-duration:200s;animation-delay:-20s}
+@keyframes drift{from{transform:translateX(-700px)}to{transform:translateX(110vw)}}
+.moon{width:70px;height:70px;right:max(6vw,20px);top:max(5vh,24px);border-radius:50%;box-shadow:inset -14px 6px 0 0 #e9f2ff,0 0 60px 10px rgba(159,220,255,.18);transform:rotate(-20deg);opacity:.85}
+.grain{inset:-50%;width:200%;height:200%;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.vignette{inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55))}
+
+main{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:max(48px,9vh) 16px 40px;display:grid;gap:16px;opacity:0;transform:translateY(18px) scale(.98);transition:opacity 1s,transform 1s cubic-bezier(.2,.8,.2,1)}
+body.in main{opacity:1;transform:none}
+.card{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:26px;padding:22px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 30px 80px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(159,220,255,.45),transparent 35%,transparent 65%,rgba(195,189,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#main{transform-style:preserve-3d;transition:transform .25s ease-out;will-change:transform}
+.profile{text-align:center}
+.av{position:relative;width:112px;height:112px;margin:-2px auto 14px}
+.av::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 0deg,var(--sky),var(--lav),#5b8cff,var(--sky));animation:spin 6s linear infinite;filter:blur(.5px)}
+.av::after{content:"";position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(closest-side,rgba(159,220,255,.35),transparent);z-index:-1}
+@keyframes spin{to{transform:rotate(1turn)}}
+.av img{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;border:4px solid #0b1434;background:#0f1d40;display:block}
+.dot{position:absolute;right:3px;bottom:5px;width:24px;height:24px;border-radius:50%;border:4px solid #0b1434;background:#747f8d;z-index:1}
+.dot.online{background:#3ba55d}.dot.idle{background:#faa81a}.dot.dnd{background:#ed4245}
+h1{margin:0;font:italic 400 58px/1 "Instrument Serif",Georgia,serif;letter-spacing:.5px;background:linear-gradient(180deg,#fff 30%,var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(159,220,255,.45))}
+.handle{color:var(--mute);font-size:13px;margin-top:6px;display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap}
+.handle .s{display:inline-flex;align-items:center;gap:5px}
+.handle .s::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st-online{color:#5fd38a}.st-idle{color:#f7b84b}.st-dnd{color:#f26b6e}.st-offline{color:var(--mute)}
+.badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:14px}
+.badges span{font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(159,220,255,.07);border:1px solid var(--line);color:#cfe4ff;display:inline-flex;gap:5px;align-items:center}
+.badges svg{width:11px;height:11px;fill:var(--sky)}
+.custom{margin:12px auto 0;font:italic 18px/1.3 "Instrument Serif",serif;color:#dfeaff}
+.custom:empty{display:none}
+.bio{min-height:1.5em;margin:10px 0 0;color:#c6d6ef;font-size:14px}
+.bio::after{content:"";display:inline-block;width:1.5px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--sky);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.links a{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:#dceaff;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:transform .25s,background .25s,color .25s,box-shadow .25s}
+.links a:hover,.links a:focus-visible{transform:translateY(-3px);color:#fff;background:rgba(159,220,255,.14);box-shadow:0 8px 24px -6px rgba(159,220,255,.45);outline:none}
+.links svg{width:21px;height:21px;fill:currentColor}
+.sep{height:1px;margin:22px 0 16px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.lbl{font-size:12px;color:var(--mute);margin:0 0 10px;display:flex;align-items:center;gap:7px;letter-spacing:.2px}
+.lbl svg{width:14px;height:14px;fill:currentColor;flex:none}
+.lbl.sp svg{fill:var(--green)}
+.row{display:flex;gap:14px;align-items:center}
+.art{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#14234d}
+.grow{flex:1}
+.t1{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1 a{color:inherit;text-decoration:none}.t1 a:hover{text-decoration:underline}
+.empty{color:var(--mute);font:italic 17px "Instrument Serif",serif;margin:0}
+.block{padding:14px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);text-align:left}
+.block+.block{margin-top:10px}
+.spot{position:relative;overflow:hidden}
+.spot .bgart{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(30px) saturate(1.5);opacity:.4;transition:background-image .6s}
+.spot>*:not(.bgart){position:relative}
+.disc{position:relative;width:64px;height:64px;flex:none;margin-right:24px}
+.disc img{position:relative;z-index:1;box-shadow:4px 0 14px rgba(0,0,0,.5)}
+.vinyl{position:absolute;top:3px;left:24px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#1ed760 0 6px,#111 7px 9px,#1a1a1a 10px 13px,#0e0e0e 14px 17px,#1a1a1a 18px 21px,#0e0e0e 22px 25px,#191919 26px);animation:spin 3s linear infinite}
+.paused .vinyl{animation-play-state:paused}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#7dffb0);border-radius:4px;transition:width 1s linear;box-shadow:0 0 10px rgba(30,215,96,.6)}
+.times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);margin-top:5px;font-variant-numeric:tabular-nums}
+.nf .lbl svg{fill:#e50914}
+.nf .bgart{opacity:.3}
+.poster{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#2a0b10;box-shadow:0 6px 18px -4px rgba(229,9,20,.45)}
+.nf .bar i{background:linear-gradient(90deg,#e50914,#ff5a5f);box-shadow:0 0 10px rgba(229,9,20,.6)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:11px;margin-left:auto}
+.eq b{width:3px;height:3px;background:var(--green);border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:.2s}.eq b:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:3px}50%{height:11px}}
+
+.recent h2{margin:0 0 12px;font:italic 400 28px/1 "Instrument Serif",serif;display:flex;align-items:baseline;gap:10px}
+.recent h2 small{font:500 12px Inter,sans-serif;color:var(--mute)}
+ol{list-style:none;margin:0;padding:0;max-height:460px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(159,220,255,.25) transparent;mask-image:linear-gradient(180deg,#000 92%,transparent)}
+ol a{display:flex;gap:12px;align-items:center;padding:7px 8px;border-radius:14px;color:inherit;text-decoration:none;transition:background .2s}
+ol a:hover,ol a:focus-visible{background:rgba(159,220,255,.08);outline:none}
+ol .art{width:44px;height:44px;border-radius:10px}
+.n{width:18px;text-align:right;color:var(--mute);font:italic 16px "Instrument Serif",serif;flex:none}
+.ago{font-size:11.5px;color:var(--mute);white-space:nowrap;flex:none}
+footer{text-align:center;color:var(--mute);font-size:12.5px;display:grid;gap:4px;margin-top:4px}
+footer .time{font:italic 20px "Instrument Serif",serif;color:#cfe0fa}
+
+#enter{position:fixed;inset:0;z-index:10;display:grid;place-items:center;border:0;width:100%;cursor:pointer;color:#dceeff;background:rgba(4,7,18,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .9s,visibility .9s}
+#enter span{font:italic 30px "Instrument Serif",serif;letter-spacing:.5px;animation:breathe 2.6s ease-in-out infinite}
+#enter small{display:block;font:500 11px Inter,sans-serif;color:var(--mute);margin-top:6px;letter-spacing:1px}
+@keyframes breathe{50%{opacity:.4;filter:blur(.4px)}}
+#enter.gone{opacity:0;visibility:hidden}
+.spark{position:fixed;z-index:20;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;background:radial-gradient(circle,#fff,rgba(159,220,255,0) 70%);border-radius:50%;animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.note{text-align:center;font-size:11.5px;color:var(--mute);margin:0}
+[hidden]{display:none!important}
+@media(max-width:400px){h1{font-size:50px}.card{padding:18px;border-radius:22px}.moon{width:54px;height:54px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="aurora"><i></i><i></i><i></i></div>
+  <canvas id="stars"></canvas>
+  <div class="clouds"><i></i><i></i><i></i></div>
+  <div class="moon"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+</div>
+
+<button id="enter" type="button"><div><span>click to enter</span><small>✦ skies ✦</small></div></button>
+
+<main>
+  <article class="card profile" id="main">
+    <div class="av"><img id="avatar" alt="avatar"><span class="dot" id="dot"></span></div>
+    <h1 id="name">skies</h1>
+    <div class="handle"><span id="handle"></span><span class="s st-offline" id="stText">offline</span></div>
+    <div class="badges" id="badges"></div>
+    <p class="custom" id="custom"></p>
+    <p class="bio" id="bio"></p>
+    <nav class="links" id="links"></nav>
+
+    <div class="sep"></div>
+
+    <div class="block">
+      <p class="lbl"><svg viewBox="0 0 24 24" id="dcIcon"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.9 12.9 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span id="actLbl">currently playing</span></p>
+      <div id="activity"><p class="empty">loading…</p></div>
+    </div>
+
+    <div class="block spot paused" id="spotWrap">
+      <div class="bgart" id="bgart"></div>
+      <p class="lbl sp"><svg viewBox="0 0 24 24"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.5 17.3a.75.75 0 0 1-1 .25c-2.8-1.7-6.4-2.1-10.6-1.2a.75.75 0 1 1-.3-1.5c4.6-1 8.6-.6 11.7 1.4.4.2.5.7.2 1.05zm1.5-3.3a.94.94 0 0 1-1.3.3c-3.2-2-8.2-2.6-12-1.4a.94.94 0 1 1-.55-1.8c4.4-1.3 9.8-.7 13.5 1.6.45.3.6.85.3 1.3zm.1-3.4C15.3 8.3 8.9 8.1 5.2 9.2a1.1 1.1 0 1 1-.65-2.15c4.3-1.3 11.3-1.05 15.7 1.6a1.1 1.1 0 1 1-1.15 1.95z"/></svg>listening on spotify<span class="eq" id="eq" hidden><b></b><b></b><b></b></span></p>
+      <div id="spotify"><p class="empty">loading…</p></div>
+    </div>
+
+    <div class="block spot nf" id="nfWrap">
+      <div class="bgart" id="nfbg"></div>
+      <p class="lbl"><svg viewBox="0 0 24 24"><path d="M5 2h4.2l5.6 13.3V2H19v20c-1.4-.2-2.8-.3-4.2-.4L9.2 8.3v13.4c-1.4.1-2.8.3-4.2.5z"/></svg>watching on netflix</p>
+      <div id="netflix"><p class="empty">loading…</p></div>
+    </div>
+  </article>
+
+  <section class="card recent" id="recentCard">
+    <h2>recently played <small>last 20</small></h2>
+    <ol id="recent"><li class="empty">loading…</li></ol>
+  </section>
+
+  <footer>
+    <span class="time" id="clock"></span>
+    <span>my time · philippines</span>
+  </footer>
+  <p class="note" id="note" hidden></p>
+</main>
+
+<script>
+{
+/* ======= EDIT THESE ======= */
+const CONFIG = {
+  discordId: "1508347464938291210",   // your Discord user ID
+  lastfmUser: "",  // your Last.fm username (Spotify scrobbles into it)
+  lastfmKey: "",   // your Last.fm API key
+  name: "skies",
+  timeZone: "Asia/Manila",
+  badges: ["content creator", "roblox animator", "philippines"],
+  bio: ["lost somewhere in the clouds", "making roblox stories", "probably rendering something rn"],
+  links: [
+    { icon: "youtube", label: "YouTube", url: "https://www.youtube.com/@sub2rayn" },
+    { icon: "discord", label: "Discord", url: "" },
+    { icon: "roblox",  label: "Roblox",  url: "https://www.roblox.com/search/users?keyword=skies" }
+  ]
+};
+/* ========================== */
+
+const DEMO = !CONFIG.discordId;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICONS = {
+  youtube: '<path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.4 3.1z"/>',
+  discord: $("#dcIcon").innerHTML,
+  roblox: '<path fill-rule="evenodd" d="M5.2 1 1 18.8 18.8 23 23 5.2zm8.3 13.4-4-.9.9-4 4 .9z"/>',
+  tiktok: '<path d="M16.6 2h-3.3v13.4a2.9 2.9 0 1 1-2-2.8V9.2a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.4 1.4V6.7a4.6 4.6 0 0 1-4.4-4.7z"/>',
+  instagram: '<path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 2C9.3 2 9 2 7.9 2.1 3.6 2.3 2.3 4.2 2.1 7.9 2 9 2 9.3 2 12s0 3 .1 4.1c.2 3.7 1.5 5.6 5.8 5.8 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c3.7-.2 5.6-1.5 5.8-5.8.1-1.1.1-1.4.1-4.1s0-3-.1-4.1C21.7 4.3 19.8 2.3 16.1 2.1 15 2 14.7 2 12 2z"/>'
+};
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 0c.6 6.6 5.4 11.4 12 12-6.6.6-11.4 5.4-12 12-.6-6.6-5.4-11.4-12-12C6.6 11.4 11.4 6.6 12 0z"/></svg>';
+
+/* generated cover art (sample data / missing art) */
+const fakeArt = (seed, letter) => {
+  let h = 200; for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const a = 175 + h % 60, b = (a + 35) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a},70%,62%)"/><stop offset="1" stop-color="hsl(${b},60%,24%)"/></linearGradient></defs><rect width="80" height="80" fill="url(#g)"/><circle cx="${20 + h % 40}" cy="${18 + h % 30}" r="${10 + h % 12}" fill="rgba(255,255,255,.22)"/>${letter ? `<text x="40" y="55" font-family="Georgia" font-style="italic" font-size="38" fill="#fff" text-anchor="middle">${esc(letter)}</text>` : ""}</svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+};
+const fmt = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`; };
+const ago = t => { const s = (Date.now() - t) / 1000; if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m ago"; if (s < 86400) return Math.floor(s / 3600) + "h ago"; return Math.floor(s / 86400) + "d ago"; };
+const spSearch = (song, artist) => "https://open.spotify.com/search/" + encodeURIComponent(song + " " + artist);
+
+/* ---------- static bits ---------- */
+$("#badges").innerHTML = CONFIG.badges.map(b => `<span>${STAR}${esc(b)}</span>`).join("");
+$("#links").innerHTML = CONFIG.links.map(l => {
+  const url = l.icon === "discord" && !l.url && CONFIG.discordId ? "https://discord.com/users/" + CONFIG.discordId : l.url;
+  if (!url) return "";
+  return `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(l.label)}" title="${esc(l.label)}"><svg viewBox="0 0 24 24">${ICONS[l.icon] || ""}</svg></a>`;
+}).join("");
+const clockFmt = new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.timeZone, hour: "numeric", minute: "2-digit" });
+const clock = () => { $("#clock").textContent = "it's " + clockFmt.format(new Date()).toLowerCase() + " for me"; };
+clock(); setInterval(clock, 15000);
+
+/* ---------- state ---------- */
+let game = null, spot = null, lfmNow = null, flix = null;
+const isFlix = a => /netflix/i.test(a.name || "");
+const assetUrl = (appId, img) => {
+  if (!img) return "";
+  if (img.startsWith("mp:")) return "https://media.discordapp.net/" + img.slice(3);
+  if (img.startsWith("spotify:")) return "https://i.scdn.co/image/" + img.slice(8);
+  return appId ? `https://cdn.discordapp.com/app-assets/${appId}/${img}.png` : "";
+};
+const safeImg = (box, seed, letter) => box.querySelectorAll("img").forEach(i => i.onerror = () => { i.onerror = null; i.src = fakeArt(seed, letter); });
+
+function renderPresence(d) {
+  const u = d.discord_user || {};
+  const av = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${u.avatar.startsWith("a_") ? "gif" : "png"}?size=256` : fakeArt("skies", "s");
+  if ($("#avatar").getAttribute("src") !== av) $("#avatar").src = av;
+  $("#name").textContent = CONFIG.name || u.global_name || u.username || "";
+  $("#handle").textContent = u.username ? "@" + u.username : "";
+  const st = d.discord_status || "offline";
+  $("#dot").className = "dot " + st;
+  const stEl = $("#stText"); stEl.className = "s st-" + st;
+  stEl.textContent = { online: "online", idle: "idle", dnd: "do not disturb", offline: "offline" }[st] || st;
+  const acts = d.activities || [];
+  const cs = acts.find(a => a.type === 4);
+  $("#custom").textContent = cs ? [cs.emoji && !cs.emoji.id ? cs.emoji.name : "", cs.state || ""].join(" ").trim() : "";
+  flix = acts.find(a => a.type !== 4 && a.type !== 2 && isFlix(a)) || null;
+  game = acts.find(a => [0, 1, 3, 5].includes(a.type) && !isFlix(a)) || null;
+  spot = d.listening_to_spotify && d.spotify ? d.spotify : null;
+  drawGame(); drawSpotify(); drawFlix();
+}
+
+function drawGame() {
+  const box = $("#activity");
+  if (!game) { $("#actLbl").textContent = "currently playing"; box.innerHTML = `<p class="empty">nothing right now…</p>`; return; }
+  $("#actLbl").textContent = { 0: "currently playing", 1: "streaming", 3: "watching", 5: "competing in" }[game.type] || "currently playing";
+  const img = assetUrl(game.application_id, game.assets && game.assets.large_image) || fakeArt(game.name, (game.name || "?")[0]);
+  box.innerHTML = `<div class="row"><img class="art" src="${esc(img)}" alt=""><div class="grow">
+    <div class="t1">${esc(game.name)}</div>
+    ${game.details ? `<div class="t2">${esc(game.details)}</div>` : ""}
+    ${game.state ? `<div class="t2">${esc(game.state)}</div>` : ""}
+    ${game.timestamps && game.timestamps.start ? `<div class="t2" id="elapsed"></div>` : ""}
+  </div></div>`;
+  safeImg(box, game.name, (game.name || "?")[0]);
+  tick();
+}
+
+function drawSpotify() {
+  const box = $("#spotify");
+  let s = spot;
+  if (!s && lfmNow) s = { song: lfmNow.song, artist: lfmNow.artist, album: lfmNow.album, album_art_url: lfmNow.art };
+  $("#eq").hidden = !s;
+  $("#spotWrap").classList.toggle("paused", !s);
+  if (!s) { $("#bgart").style.backgroundImage = ""; box.innerHTML = `<p class="empty">not listening right now…</p>`; return; }
+  const link = s.track_id ? "https://open.spotify.com/track/" + s.track_id : spSearch(s.song, s.artist);
+  const art = s.album_art_url || fakeArt(s.album || s.song, "♪");
+  $("#bgart").style.backgroundImage = `url("${art.replace(/"/g, "%22")}")`;
+  box.innerHTML = `<div class="row"><div class="disc"><span class="vinyl"></span><img class="art" src="${esc(art)}" alt=""></div><div class="grow">
+    <div class="t1"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(s.song)}</a></div>
+    <div class="t2">${esc(String(s.artist || "").replace(/;/g, ","))}</div>
+    ${s.album ? `<div class="t2">${esc(s.album)}</div>` : ""}
+  </div></div>
+  ${s.timestamps ? `<div class="bar"><i id="prog"></i></div><div class="times"><span id="cur">0:00</span><span>${fmt(s.timestamps.end - s.timestamps.start)}</span></div>` : ""}`;
+  safeImg(box, s.song, "♪");
+  tick();
+}
+
+function drawFlix() {
+  const box = $("#netflix");
+  if (!flix) { $("#nfbg").style.backgroundImage = ""; box.innerHTML = `<p class="empty">not watching anything…</p>`; return; }
+  const img = assetUrl(flix.application_id, flix.assets && flix.assets.large_image) || fakeArt(flix.details || "netflix", "N");
+  $("#nfbg").style.backgroundImage = `url("${img.replace(/"/g, "%22")}")`;
+  const ts = flix.timestamps || {};
+  box.innerHTML = `<div class="row"><img class="poster" src="${esc(img)}" alt=""><div class="grow">
+    <div class="t1">${esc(flix.details || "Netflix")}</div>
+    ${flix.state ? `<div class="t2">${esc(flix.state)}</div>` : ""}
+    ${ts.start && !ts.end ? `<div class="t2" id="nfEl"></div>` : ""}
+  </div></div>
+  ${ts.start && ts.end ? `<div class="bar"><i id="nfProg"></i></div><div class="times"><span id="nfCur">0:00</span><span>${fmt(ts.end - ts.start)}</span></div>` : ""}`;
+  safeImg(box, flix.details || "netflix", "N");
+  tick();
+}
+
+function tick() {
+  if (flix && flix.timestamps) {
+    const { start, end } = flix.timestamps;
+    if (end && $("#nfProg")) { const now = Math.min(Date.now(), end); $("#nfProg").style.width = Math.min(100, (now - start) / (end - start) * 100) + "%"; $("#nfCur").textContent = fmt(now - start); }
+    else if ($("#nfEl")) $("#nfEl").textContent = fmt(Date.now() - start) + " watched";
+  }
+  const el = $("#elapsed");
+  if (el && game && game.timestamps) el.textContent = fmt(Date.now() - game.timestamps.start) + " elapsed";
+  if (spot && spot.timestamps && $("#prog")) {
+    const { start, end } = spot.timestamps, now = Math.min(Date.now(), end);
+    $("#prog").style.width = Math.min(100, (now - start) / (end - start) * 100) + "%";
+    $("#cur").textContent = fmt(now - start);
+  }
+}
+setInterval(tick, 1000);
+
+function renderRecent(list) {
+  const ol = $("#recent");
+  ol.innerHTML = list.length ? list.map((t, i) => `<li><a href="${esc(spSearch(t.song, t.artist))}" target="_blank" rel="noopener">
+    <span class="n">${i + 1}</span><img class="art" src="${esc(t.art || fakeArt(t.album || t.song, ""))}" alt="" loading="lazy">
+    <span class="grow"><span class="t1" style="display:block">${esc(t.song)}</span><span class="t2" style="display:block">${esc(t.artist)}</span></span>
+    <span class="ago">${t.time ? ago(t.time) : ""}</span></a></li>`).join("") : `<li class="empty">nothing played yet…</li>`;
+  safeImg(ol, "track", "");
+}
+
+/* ---------- live data ---------- */
+async function loadDiscord() {
+  try {
+    const j = await (await fetch("https://api.lanyard.rest/v1/users/" + CONFIG.discordId, { cache: "no-store" })).json();
+    if (j.success) renderPresence(j.data);
+    else { $("#activity").innerHTML = `<p class="empty">status unavailable…</p>`; console.warn("Lanyard: join discord.gg/lanyard with this Discord account"); }
+  } catch (e) { console.warn(e); }
+}
+async function loadLastfm() {
+  try {
+    const u = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(CONFIG.lastfmUser)}&api_key=${encodeURIComponent(CONFIG.lastfmKey)}&format=json&limit=20`;
+    const j = await (await fetch(u)).json();
+    const all = ((j.recenttracks && j.recenttracks.track) || []).map(t => {
+      const img = ((t.image || []).find(i => i.size === "large") || {})["#text"] || "";
+      return { song: t.name, artist: (t.artist || {})["#text"], album: (t.album || {})["#text"], art: img && !img.includes("2a96cbd8b46e442fc41c2b86b821562f") ? img : "", time: t.date ? t.date.uts * 1000 : 0, now: !!(t["@attr"] && t["@attr"].nowplaying === "true") };
+    });
+    lfmNow = all.find(t => t.now) || null;
+    renderRecent(all.filter(t => !t.now).slice(0, 20));
+    if (!spot) drawSpotify();
+  } catch (e) { console.warn(e); $("#recent").innerHTML = `<li class="empty">couldn't load songs…</li>`; }
+}
+
+/* ---------- sample data (shown until CONFIG is filled in) ---------- */
+function demo() {
+  const now = Date.now();
+  renderPresence({
+    discord_status: "online",
+    discord_user: { username: "skies", global_name: "skies" },
+    activities: [
+      { type: 4, state: "rendering in 4k rn", emoji: { name: "☁️" } },
+      { type: 0, name: "Roblox", details: "In this world…", state: "building a new set", timestamps: { start: now - 23 * 60e3 } },
+      { type: 3, name: "Netflix", details: "The Quiet Orbit", state: "S1:E4 · Signal Lost", timestamps: { start: now - 18 * 60e3, end: now + 29 * 60e3 } }
+    ],
+    listening_to_spotify: true,
+    spotify: { song: "Blue Hour Drive", artist: "Luma Park", album: "Night Signals", timestamps: { start: now - 71e3, end: now + 128e3 } }
+  });
+  const songs = [["Paper Planets", "The Static Kids"], ["Low Tide", "Mara Vale"], ["Cloudline", "Luma Park"], ["Afterglow FM", "Neon Orchard"], ["Sidewalk Echo", "Jun & the Wires"], ["Golden Minute", "Mara Vale"], ["Overpass", "Kite Theory"], ["Static Heart", "The Static Kids"], ["Mango Season", "Sol Rivera"], ["Late Bus Home", "Kite Theory"], ["Pixel Rain", "Neon Orchard"], ["Seven Floors", "Halden"], ["Northbound", "Luma Park"], ["Soda Pop Sky", "Sol Rivera"], ["Haze", "Jun & the Wires"], ["Lightyear", "Halden"], ["Orbit Café", "Mara Vale"], ["Weekend Glitch", "The Static Kids"], ["Slow Motion", "Kite Theory"], ["First Light", "Luma Park"]];
+  renderRecent(songs.map(([song, artist], i) => ({ song, artist, album: song, time: now - (i * 4 + 3) * 60e3 })));
+  const n = $("#note"); n.hidden = false; n.textContent = "preview — sample data until your Discord, Spotify, Netflix and Last.fm are connected";
+}
+
+if (DEMO) demo();
+else {
+  loadDiscord(); setInterval(loadDiscord, 5000);
+  if (CONFIG.lastfmUser && CONFIG.lastfmKey) { loadLastfm(); setInterval(loadLastfm, 30000); }
+  else $("#recentCard").hidden = true;
+}
+
+/* ---------- typewriter bio ---------- */
+function typewriter() {
+  const el = $("#bio"); let li = 0, ci = 0, del = false;
+  const step = () => {
+    const line = CONFIG.bio[li] || "";
+    if (!del) { el.textContent = line.slice(0, ++ci); if (ci >= line.length) { del = true; return setTimeout(step, 2000); } }
+    else { el.textContent = line.slice(0, --ci); if (ci <= 0) { del = false; li = (li + 1) % CONFIG.bio.length; } }
+    setTimeout(step, del ? 30 : 75);
+  };
+  if (CONFIG.bio.length) step();
+}
+
+/* ---------- enter screen ---------- */
+let entered = false;
+const enter = () => { if (entered) return; entered = true; $("#enter").classList.add("gone"); document.body.classList.add("in"); typewriter(); };
+$("#enter").addEventListener("click", enter);
+document.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") enter(); });
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = matchMedia("(pointer: fine)").matches;
+
+/* ---------- 3D tilt + sparkle trail (mouse only) ---------- */
+if (finePointer && !still) {
+  const card = $("#main");
+  card.addEventListener("mousemove", e => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    card.style.transform = `perspective(900px) rotateX(${-y * 7}deg) rotateY(${x * 7}deg)`;
+  });
+  card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+  let last = 0;
+  addEventListener("mousemove", e => {
+    if (performance.now() - last < 40) return; last = performance.now();
+    const s = document.createElement("span"); s.className = "spark";
+    s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px";
+    s.style.setProperty("--dx", (Math.random() * 24 - 12) + "px"); s.style.setProperty("--dy", (Math.random() * 20 + 6) + "px");
+    document.body.appendChild(s); setTimeout(() => s.remove(), 900);
+  });
+}
+
+/* ---------- star field + shooting stars ---------- */
+const cv = $("#stars"), cx = cv.getContext("2d");
+let stars = [], shots = [];
+const size = () => {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stars = Array.from({ length: Math.round(innerWidth * innerHeight / 5500) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.2 + .2, p: Math.random() * 6.28, s: Math.random() * .002 + .0005 }));
+};
+const draw = t => {
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const s of stars) {
+    cx.globalAlpha = still ? .7 : .25 + .75 * Math.abs(Math.sin(s.p + t * s.s));
+    cx.fillStyle = s.r > 1.1 ? "#cfeaff" : "#fff";
+    cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill();
+  }
+  if (!still && Math.random() < .004 && shots.length < 2) shots.push({ x: Math.random() * innerWidth * .8 + innerWidth * .2, y: Math.random() * innerHeight * .4, l: 0 });
+  shots = shots.filter(sh => {
+    sh.l += 1; const len = 90, x2 = sh.x - sh.l * 7, y2 = sh.y + sh.l * 3.5;
+    const g = cx.createLinearGradient(x2, y2, x2 + len, y2 - len / 2);
+    g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(159,220,255,0)");
+    cx.globalAlpha = Math.max(0, 1 - sh.l / 60); cx.strokeStyle = g; cx.lineWidth = 1.4;
+    cx.beginPath(); cx.moveTo(x2, y2); cx.lineTo(x2 + len, y2 - len / 2); cx.stroke();
+    return sh.l < 60;
+  });
+  cx.globalAlpha = 1;
+  if (!still) requestAnimationFrame(draw);
+};
+addEventListener("resize", () => { size(); if (still) draw(0); });
+size(); still ? draw(0) : requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
