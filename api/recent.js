@@ -1,20 +1,43 @@
-// Reads the public Last.fm library page and returns the most recent tracks as JSON.
-// No API key needed. Usage: /api/recent?user=skiesgg
-const parseRecent = require("./parse.js");
+// Your 20 most recently played Spotify songs, as JSON for the site.
+// Needs three Vercel environment variables: SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH_TOKEN
+let cache = { token: "", exp: 0 };
+
+async function accessToken() {
+  if (cache.token && Date.now() < cache.exp) return cache.token;
+  const id = process.env.SPOTIFY_CLIENT_ID, secret = process.env.SPOTIFY_CLIENT_SECRET, refresh = process.env.SPOTIFY_REFRESH_TOKEN;
+  if (!id || !secret || !refresh) throw new Error("spotify not connected yet");
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + Buffer.from(id + ":" + secret).toString("base64") },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("token refresh failed " + r.status);
+  cache = { token: j.access_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 };
+  return cache.token;
+}
 
 module.exports = async (req, res) => {
-  const q = (req.query && req.query.user) || "";
-  const user = /^[A-Za-z0-9_-]{2,15}$/.test(q) ? q : "skiesgg";
   try {
-    const r = await fetch(`https://www.last.fm/user/${user}/library`, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; skies-bio/1.0)", "Accept-Language": "en-US,en;q=0.9" }
+    const t = await accessToken();
+    const r = await fetch("https://api.spotify.com/v1/me/player/recently-played?limit=20", { headers: { Authorization: "Bearer " + t } });
+    if (!r.ok) throw new Error("spotify " + r.status);
+    const j = await r.json();
+    const tracks = (j.items || []).filter(it => it && it.track).map(it => {
+      const tr = it.track, imgs = (tr.album && tr.album.images) || [];
+      return {
+        song: tr.name,
+        artist: (tr.artists || []).map(a => a.name).join(", "),
+        album: tr.album ? tr.album.name : "",
+        art: (imgs[1] || imgs[0] || {}).url || "",
+        url: (tr.external_urls && tr.external_urls.spotify) || "",
+        time: Date.parse(it.played_at) || 0,
+        now: false
+      };
     });
-    if (!r.ok) throw new Error("lastfm " + r.status);
-    const tracks = parseRecent(await r.text(), 21);
     res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.status(200).json({ user, tracks });
+    res.status(200).json({ tracks });
   } catch (e) {
-    res.status(502).json({ error: "couldn't reach last.fm", tracks: [] });
+    res.status(502).json({ error: String((e && e.message) || e).slice(0, 100), tracks: [] });
   }
 };
