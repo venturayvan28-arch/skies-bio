@@ -182,7 +182,7 @@ footer .time{font:italic 20px "Instrument Serif",serif;color:#cfe0fa}
 /* ======= EDIT THESE ======= */
 const CONFIG = {
   discordId: "1508347464938291210",   // your Discord user ID
-  lastfmUser: "skiesgg",  // your Last.fm username (Spotify scrobbles into it)
+  recentSongs: true,  // show the 20 recently played songs (from Spotify, via /api/recent)
   name: "skies",
   timeZone: "Asia/Manila",
   badges: ["content creator", "roblox animator", "philippines"],
@@ -328,7 +328,7 @@ setInterval(tick, 1000);
 
 function renderRecent(list) {
   const ol = $("#recent");
-  ol.innerHTML = list.length ? list.map((t, i) => `<li><a href="${esc(spSearch(t.song, t.artist))}" target="_blank" rel="noopener">
+  ol.innerHTML = list.length ? list.map((t, i) => `<li><a href="${esc(t.url || spSearch(t.song, t.artist))}" target="_blank" rel="noopener">
     <span class="n">${i + 1}</span><img class="art" src="${esc(t.art || fakeArt(t.album || t.song, ""))}" alt="" loading="lazy">
     <span class="grow"><span class="t1" style="display:block">${esc(t.song)}</span><span class="t2" style="display:block">${esc(t.artist)}</span></span>
     <span class="ago">${esc(t.time && t.time <= Date.now() + 6e4 ? ago(t.time) : (t.agoText || ""))}</span></a></li>`).join("") : `<li class="empty">nothing played yet…</li>`;
@@ -345,7 +345,7 @@ async function loadDiscord() {
 }
 async function loadLastfm() {
   try {
-    const j = await (await fetch("/api/recent?user=" + encodeURIComponent(CONFIG.lastfmUser), { cache: "no-store" })).json();
+    const j = await (await fetch("/api/recent", { cache: "no-store" })).json();
     const all = j.tracks || [];
     lfmNow = all.find(t => t.now) || null;
     renderRecent(all.filter(t => !t.now).slice(0, 20));
@@ -369,13 +369,13 @@ function demo() {
   });
   const songs = [["Paper Planets", "The Static Kids"], ["Low Tide", "Mara Vale"], ["Cloudline", "Luma Park"], ["Afterglow FM", "Neon Orchard"], ["Sidewalk Echo", "Jun & the Wires"], ["Golden Minute", "Mara Vale"], ["Overpass", "Kite Theory"], ["Static Heart", "The Static Kids"], ["Mango Season", "Sol Rivera"], ["Late Bus Home", "Kite Theory"], ["Pixel Rain", "Neon Orchard"], ["Seven Floors", "Halden"], ["Northbound", "Luma Park"], ["Soda Pop Sky", "Sol Rivera"], ["Haze", "Jun & the Wires"], ["Lightyear", "Halden"], ["Orbit Café", "Mara Vale"], ["Weekend Glitch", "The Static Kids"], ["Slow Motion", "Kite Theory"], ["First Light", "Luma Park"]];
   renderRecent(songs.map(([song, artist], i) => ({ song, artist, album: song, time: now - (i * 4 + 3) * 60e3 })));
-  const n = $("#note"); n.hidden = false; n.textContent = "preview — sample data until your Discord, Spotify, Netflix and Last.fm are connected";
+  const n = $("#note"); n.hidden = false; n.textContent = "preview — sample data until your Discord and Spotify are connected";
 }
 
 if (DEMO) demo();
 else {
   loadDiscord(); setInterval(loadDiscord, 5000);
-  if (CONFIG.lastfmUser) { loadLastfm(); setInterval(loadLastfm, 30000); }
+  if (CONFIG.recentSongs) { loadLastfm(); setInterval(loadLastfm, 30000); }
   else $("#recentCard").hidden = true;
 }
 
