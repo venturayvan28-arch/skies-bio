@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#060a1c">
+<title>now watching</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet remote control for the bio page — fast, thumb-sized
+   IDEA: the same night sky as the main page, with one glowing card you set before pressing play
+   PICTURE: the live Netflix card preview at the top, the form below
+   COLOUR and TYPE: midnight blue, Netflix red accent; Instrument Serif italic + Inter
+   LAYOUT: one narrow column — status, title, episode, start/stop, recent shows */
+:root{color-scheme:dark;--ink:#eef6ff;--mute:#93a6c6;--glass:rgba(16,24,54,.55);--line:rgba(170,210,255,.14);--red:#e50914}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;background:radial-gradient(120% 70% at 50% 0%,#1a2f6b 0%,#0a1230 50%,#04060f 100%) fixed;-webkit-font-smoothing:antialiased}
+main{max-width:440px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 16px 40px;display:grid;gap:14px}
+h1{margin:4px 0 0;font:italic 400 40px/1 "Instrument Serif",Georgia,serif}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.now{display:flex;gap:14px;align-items:center}
+.poster{width:56px;height:56px;border-radius:12px;flex:none;background:linear-gradient(135deg,#ff3b3f,#7a0610);display:grid;place-items:center;font:italic 28px "Instrument Serif",serif;box-shadow:0 6px 18px -4px rgba(229,9,20,.5)}
+.now.off .poster{background:#1a2550;box-shadow:none;color:var(--mute)}
+.t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{color:var(--mute);font-size:13px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
+input,select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+input:focus,select:focus{border-color:rgba(159,220,255,.6);box-shadow:0 0 0 3px rgba(159,220,255,.15)}
+.field+.field{margin-top:12px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+button{font:600 16px Inter,sans-serif;border:0;border-radius:14px;min-height:52px;padding:0 16px;cursor:pointer;color:#fff;transition:transform .15s,opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5}
+.go{background:var(--red);box-shadow:0 10px 24px -10px rgba(229,9,20,.8)}
+.stop{background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.ghost{background:transparent;color:var(--mute);min-height:44px;font-weight:500;font-size:14px;text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:99px;font-size:14px;font-weight:500;background:rgba(159,220,255,.08);border:1px solid var(--line);padding:0 14px}
+.msg{min-height:1.4em;font-size:14px;margin:10px 0 0;color:var(--mute)}
+.msg.err{color:#ff8a8d}.msg.ok{color:#7ee2a4}
+h2{font:italic 400 22px "Instrument Serif",serif;margin:0 0 10px}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>now watching</h1>
+    <p class="sub">shows on skies-bio.vercel.app under "watching on netflix"</p>
+  </header>
+
+  <section class="card">
+    <div class="now off" id="now"><div class="poster" id="poster">N</div><div class="grow">
+      <div class="t1" id="nowTitle">checking…</div><div class="t2" id="nowSub"></div></div></div>
+  </section>
+
+  <section class="card" id="setup" hidden>
+    <h2>one-time setup</h2>
+    <div class="field">
+      <label for="key">Lanyard key</label>
+      <input id="key" type="password" autocomplete="off" placeholder="paste your Lanyard key">
+    </div>
+    <p class="small">In Discord, DM the Lanyard bot <b>.apikey</b> and paste what it sends you here. It stays on this phone only.</p>
+    <button class="go" id="saveKey" style="width:100%;margin-top:12px">Save key</button>
+    <p class="msg" id="keyMsg"></p>
+  </section>
+
+  <section class="card" id="form" hidden>
+    <div class="field">
+      <label for="title">Show or movie</label>
+      <input id="title" maxlength="80" placeholder="e.g. Stranger Things" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="ep">Episode (optional)</label>
+      <div class="row">
+        <input id="ep" maxlength="60" placeholder="e.g. S4:E2" autocomplete="off">
+        <button class="stop" id="nextEp" type="button" style="flex:0 0 auto">+1 ep</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="hours">Clear it automatically after</label>
+      <select id="hours"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3" selected>3 hours</option><option value="6">6 hours</option></select>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="go" id="start" type="button">▶ Start</button>
+      <button class="stop" id="stop" type="button">■ Stop</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </section>
+
+  <section class="card" id="recentCard" hidden>
+    <h2>recent</h2>
+    <div class="chips" id="recent"></div>
+  </section>
+
+  <button class="ghost" id="forget" hidden>forget Lanyard key on this phone</button>
+</main>
+
+<script>
+{
+const DISCORD_ID = "1508347464938291210";
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+let key = store.get("lanyardKey", "");
+
+const show = () => {
+  $("#setup").hidden = !!key;
+  $("#form").hidden = !key;
+  $("#forget").hidden = !key;
+  renderRecent();
+};
+
+const ago = ms => { const m = Math.floor(ms / 60000); return m < 1 ? "just now" : m < 60 ? m + "m ago" : Math.floor(m / 60) + "h " + (m % 60) + "m ago"; };
+
+async function refresh() {
+  try {
+    const j = await (await fetch("https://api.lanyard.rest/v1/users/" + DISCORD_ID, { cache: "no-store" })).json();
+    let w = null;
+    try { w = j.data && j.data.kv && j.data.kv.watching ? JSON.parse(j.data.kv.watching) : null; } catch (e) {}
+    const on = w && w.x > Date.now();
+    $("#now").classList.toggle("off", !on);
+    $("#poster").textContent = on ? (w.t || "N")[0].toUpperCase() : "N";
+    $("#nowTitle").textContent = on ? w.t : "not watching anything";
+    $("#nowSub").textContent = on ? [w.e, "started " + ago(Date.now() - w.s)].filter(Boolean).join(" · ") : "nothing showing on your page";
+    if (on && !$("#title").value) { $("#title").value = w.t; $("#ep").value = w.e || ""; }
+  } catch (e) {
+    $("#nowTitle").textContent = "couldn't check status";
+  }
+}
+
+async function send(action) {
+  const msg = $("#msg");
+  const title = $("#title").value.trim(), episode = $("#ep").value.trim();
+  if (action === "start" && !title) { msg.className = "msg err"; msg.textContent = "type a show first"; $("#title").focus(); return; }
+  $("#start").disabled = $("#stop").disabled = true;
+  msg.className = "msg"; msg.textContent = action === "start" ? "setting…" : "clearing…";
+  try {
+    const r = await fetch("/api/watching", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, action, title, episode, hours: $("#hours").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "something went wrong");
+    msg.className = "msg ok";
+    msg.textContent = action === "start" ? "live on your page ✓" : "cleared ✓";
+    if (action === "start") {
+      const list = store.get("recentShows", []).filter(x => x.title.toLowerCase() !== title.toLowerCase());
+      list.unshift({ title, episode });
+      store.set("recentShows", list.slice(0, 8));
+      renderRecent();
+    }
+    setTimeout(refresh, 800);
+  } catch (e) {
+    msg.className = "msg err"; msg.textContent = e.message;
+    if (/wrong lanyard key/i.test(e.message)) { /* keep key so they can retry; offer reset */ $("#forget").hidden = false; }
+  } finally {
+    $("#start").disabled = $("#stop").disabled = false;
+  }
+}
+
+function nextEpisode() {
+  const ep = $("#ep");
+  const v = ep.value.trim();
+  if (!v) { ep.value = "E1"; return; }
+  const m = v.match(/^(.*?)(\d+)(\D*)$/);
+  ep.value = m ? m[1] + (parseInt(m[2], 10) + 1) + m[3] : v;
+}
+
+function renderRecent() {
+  const list = store.get("recentShows", []);
+  $("#recentCard").hidden = !key || !list.length;
+  const box = $("#recent");
+  box.textContent = "";
+  list.forEach(x => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip";
+    b.textContent = x.title + (x.episode ? " · " + x.episode : "");
+    b.addEventListener("click", () => { $("#title").value = x.title; $("#ep").value = x.episode || ""; $("#msg").textContent = "tap +1 ep for the next one, then Start"; $("#msg").className = "msg"; });
+    box.appendChild(b);
+  });
+}
+
+$("#saveKey").addEventListener("click", () => {
+  const v = $("#key").value.trim();
+  if (v.length < 10) { $("#keyMsg").className = "msg err"; $("#keyMsg").textContent = "that doesn't look like a Lanyard key"; return; }
+  key = v; store.set("lanyardKey", v); $("#key").value = ""; show();
+});
+$("#forget").addEventListener("click", () => { key = ""; store.del("lanyardKey"); show(); });
+$("#start").addEventListener("click", () => send("start"));
+$("#stop").addEventListener("click", () => send("stop"));
+$("#nextEp").addEventListener("click", nextEpisode);
+
+show();
+refresh();
+setInterval(refresh, 20000);
+}
+</script>
+</body>
+</html>
