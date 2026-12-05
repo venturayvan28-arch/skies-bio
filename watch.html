@@ -23,6 +23,8 @@ h1{margin:4px 0 0;font:italic 400 40px/1 "Instrument Serif",Georgia,serif}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .now{display:flex;gap:14px;align-items:center}
 .poster{width:56px;height:56px;border-radius:12px;flex:none;background:linear-gradient(135deg,#ff3b3f,#7a0610);display:grid;place-items:center;font:italic 28px "Instrument Serif",serif;box-shadow:0 6px 18px -4px rgba(229,9,20,.5)}
+.poster img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.poster.tall{width:54px;height:80px;border-radius:10px;overflow:hidden}
 .now.off .poster{background:#1a2550;box-shadow:none;color:var(--mute)}
 .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t2{color:var(--mute);font-size:13px}
@@ -128,7 +130,11 @@ async function refresh() {
     try { w = j.data && j.data.kv && j.data.kv.watching ? JSON.parse(j.data.kv.watching) : null; } catch (e) {}
     const on = w && w.x > Date.now();
     $("#now").classList.toggle("off", !on);
-    $("#poster").textContent = on ? (w.t || "N")[0].toUpperCase() : "N";
+    const pe = $("#poster");
+    pe.textContent = "";
+    pe.classList.toggle("tall", !!(on && w.p));
+    if (on && /^https:\/\//.test(w.p || "")) { const im = document.createElement("img"); im.src = w.p; im.alt = ""; pe.appendChild(im); }
+    else pe.textContent = on ? (w.t || "N")[0].toUpperCase() : "N";
     $("#nowTitle").textContent = on ? w.t : "not watching anything";
     $("#nowSub").textContent = on ? [w.e, "started " + ago(Date.now() - w.s)].filter(Boolean).join(" · ") : "nothing showing on your page";
     if (on && !$("#title").value) { $("#title").value = w.t; $("#ep").value = w.e || ""; }
